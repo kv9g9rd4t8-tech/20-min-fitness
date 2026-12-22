@@ -39,6 +39,10 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 .weight-label{font-size:12px;color:#888;font-weight:650;margin-top:20px;display:block}
 .weight-input{margin:7px 0 0}
 .small{font-size:12px;color:#888}
+.history-row{padding:12px 0;border-top:1px solid #eee}
+.history-row strong{font-size:14px}
+.history-row p{font-size:13px;color:#888;margin:5px 0 0}
+.week-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #eee;font-size:13px}
 </style>
 </head>
 <body>
@@ -92,6 +96,20 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 <div class="stat-label">Completed workouts</div>
 </div>
 
+<div class="card">
+<div class="eyebrow">YOUR TRAINING CONSISTENCY</div>
+<h2 id="weeklyCount">0 workouts this week</h2>
+<p class="tip" id="weeklyMessage">Keep building consistency.</p>
+<div id="weeklyHistory"></div>
+</div>
+
+<div class="card">
+<div class="eyebrow">YOUR STRENGTH PROGRESS</div>
+<h2>Exercise records</h2>
+<p class="tip">Your latest and heaviest recorded kettlebell weights.</p>
+<div id="strengthHistory"></div>
+</div>
+
 <div class="eyebrow" style="margin:25px 0 10px">YOUR WEEKLY PLAN</div>
 <div id="workouts"></div>
 <button class="primary secondary" onclick="signOut()">Sign out</button>
@@ -111,10 +129,8 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 <h1 id="exerciseName"></h1>
 <div class="stat" id="exerciseReps"></div>
 <p class="tip" id="exerciseTip"></p>
-
 <label class="weight-label" for="exerciseWeight">KETTLEBELL WEIGHT USED (KG)</label>
 <input class="weight-input" id="exerciseWeight" type="number" min="0" max="100" step="0.5" placeholder="Enter weight, or leave blank for bodyweight">
-
 <button class="primary" onclick="completeExercise()">Complete exercise</button>
 <button class="primary secondary" onclick="endEarly()">Finish workout early</button>
 </div>
@@ -183,6 +199,7 @@ const plans=[
 ];
 
 let user=null,logs=[],trainingStartDate=null;
+let exerciseRecords=[];
 let selected=null,round=1,exerciseIndex=0,totalRounds=2;
 let restInterval=null,restSeconds=60,completedSteps=0;
 let performance={};
@@ -249,11 +266,13 @@ document.getElementById("blockLabel").textContent="Your programme continues beyo
 function previewApp(){
 user=null;
 logs=[];
+exerciseRecords=[];
 trainingStartDate=localStorage.getItem("20min_start_date")||dateString(new Date());
 localStorage.setItem("20min_start_date",trainingStartDate);
 show("app");
 updateProgress();
 render();
+renderProgress();
 }
 
 async function signIn(){
@@ -310,11 +329,135 @@ await loadLogs();
 
 async function loadLogs(){
 const {data,error}=await db.from("workout_logs")
-.select("*").eq("user_id",user.id);
+.select("*").eq("user_id",user.id)
+.order("completed_at",{ascending:false});
+
 if(error){alert(error.message);return;}
+
 logs=data||[];
 document.getElementById("count").textContent=logs.length+" workouts";
+
+await loadPerformance();
 render();
+renderProgress();
+}
+
+async function loadPerformance(){
+const {data,error}=await db.from("exercise_performance")
+.select("*").eq("user_id",user.id)
+.order("created_at",{ascending:false});
+
+if(error){
+alert("Performance history error: "+error.message);
+return;
+}
+
+exerciseRecords=data||[];
+}
+
+function renderProgress(){
+const now=new Date();
+const monday=new Date(now);
+monday.setHours(0,0,0,0);
+monday.setDate(now.getDate()-((now.getDay()+6)%7));
+
+const mondayString=dateString(monday);
+const thisWeek=logs.filter(l=>l.completed_on>=mondayString);
+
+document.getElementById("weeklyCount").textContent=
+thisWeek.length+" workouts this week";
+
+document.getElementById("weeklyMessage").textContent=
+thisWeek.length>=4?"Excellent work. You've completed all four sessions.":
+thisWeek.length>=2?"Good consistency. Keep going.":
+"Every workout counts. Build your routine one session at a time.";
+
+const history=document.getElementById("weeklyHistory");
+history.innerHTML="";
+
+for(let i=0;i<4;i++){
+const start=new Date(monday);
+start.setDate(start.getDate()-i*7);
+const end=new Date(start);
+end.setDate(end.getDate()+6);
+
+const count=logs.filter(l=>{
+return l.completed_on>=dateString(start)&&
+l.completed_on<=dateString(end);
+}).length;
+
+const line=document.createElement("div");
+line.className="week-row";
+
+const label=document.createElement("span");
+label.textContent=i===0?"This week":i+" week"+(i===1?"":"s")+" ago";
+
+const value=document.createElement("strong");
+value.textContent=count+" workouts";
+
+line.appendChild(label);
+line.appendChild(value);
+history.appendChild(line);
+}
+
+renderStrength();
+}
+
+function renderStrength(){
+const strength=document.getElementById("strengthHistory");
+strength.innerHTML="";
+
+const grouped={};
+
+exerciseRecords.forEach(r=>{
+if(r.kettlebell_weight_kg===null||r.kettlebell_weight_kg===undefined)return;
+
+const name=r.exercise_name;
+const weight=Number(r.kettlebell_weight_kg);
+
+if(!grouped[name]){
+grouped[name]={
+best:weight,
+latest:weight,
+latestDate:r.created_at
+};
+}else{
+grouped[name].best=Math.max(grouped[name].best,weight);
+}
+});
+
+const names=Object.keys(grouped);
+
+if(!names.length){
+strength.textContent="Complete a workout and record your weights to see your progress here.";
+return;
+}
+
+names.sort();
+
+names.forEach(name=>{
+const item=grouped[name];
+const row=document.createElement("div");
+row.className="history-row";
+
+const title=document.createElement("strong");
+title.textContent=name;
+
+const detail=document.createElement("p");
+detail.textContent="Latest recorded: "+item.latest+"kg · Personal best: "+item.best+"kg";
+
+const suggestion=document.createElement("p");
+suggestion.textContent=item.best>=16?
+"Keep building consistency with this weight.":
+item.best>=12?
+"Once your sets feel controlled and comfortable, consider trying the next suitable weight.":
+"Focus on consistent technique before increasing weight.";
+
+row.appendChild(title);
+row.appendChild(detail);
+row.appendChild(suggestion);
+strength.appendChild(row);
+});
 }
 
 function render(){
@@ -366,6 +509,7 @@ return reps;
 
 function renderExercise(){
 const item=selected.items[exerciseIndex];
+
 document.getElementById("roundLabel").textContent="ROUND "+round+" OF "+totalRounds;
 document.getElementById("exerciseLabel").textContent="EXERCISE "+(exerciseIndex+1)+" OF "+selected.items.length;
 document.getElementById("exerciseNumber").textContent="EXERCISE "+(exerciseIndex+1);
@@ -376,6 +520,7 @@ document.getElementById("workoutBar").style.width=(completedSteps/(totalRounds*s
 
 const weightInput=document.getElementById("exerciseWeight");
 const key=selected.id+"_"+exerciseIndex;
+
 if(performance[key]){
 weightInput.value=performance[key].weight??"";
 }else{
@@ -404,6 +549,7 @@ reps:parseInt(item[1],10)||0,
 sets:0
 };
 }
+
 performance[key].weight=weight;
 performance[key].sets++;
 completedSteps++;
@@ -419,6 +565,7 @@ round++;
 startRest();
 return;
 }
+
 finishWorkout();
 }
 
@@ -490,6 +637,7 @@ sets:p.sets
 
 if(records.length){
 const {error:performanceError}=await db.from("exercise_performance").insert(records);
+
 if(performanceError){
 document.getElementById("saveStatus").textContent="Workout saved, but exercise details could not be saved: "+performanceError.message;
 await loadLogs();
@@ -505,6 +653,7 @@ function returnHome(){
 show("app");
 updateProgress();
 render();
+renderProgress();
 }
 
 async function signOut(){
@@ -513,6 +662,7 @@ location.reload();
 }
 
 let sessionLoading=false;
+
 db.auth.onAuthStateChange((event,session)=>{
 if(event==="PASSWORD_RECOVERY"){
 show("passwordReset");
@@ -536,4 +686,3 @@ loadApp(data.session.user).finally(()=>{sessionLoading=false;});
 </script>
 </body>
 </html>
-
