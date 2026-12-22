@@ -399,7 +399,7 @@ const cutoff=dateString(fourWeeksAgo);
 const recentLogs=logs.filter(l=>l.completed_on>=cutoff);
 const consistency=Math.min(40,(recentLogs.length/16)*40);
 
-let progression=12.5;
+let progression=null;
 const exerciseNames=[...new Set(exerciseRecords.map(r=>r.exercise_name))];
 let improvements=0,comparisons=0;
 
@@ -445,11 +445,11 @@ const average=values.reduce((a,b)=>a+b,0)/values.length;
 weights=Math.min(15,(average/20)*15);
 }
 
-const total=Math.round(consistency+progression+difficulty+weights);
+const total=Math.round(consistency+difficulty+weights+(progression??0));
 return {
 total,
 consistency:Math.round(consistency),
-progression:Math.round(progression),
+progression:progression===null?null:Math.round(progression),
 difficulty:Math.round(difficulty),
 weights:Math.round(weights),
 comparisons,
@@ -488,13 +488,13 @@ top.className="score-line-top";
 const name=document.createElement("strong");
 name.textContent=p[0];
 const value=document.createElement("span");
-value.textContent=p[1]+" / "+p[2];
+value.textContent=p[1]===null?"Building baseline":p[1]+" / "+p[2];
 top.appendChild(name);top.appendChild(value);
 const track=document.createElement("div");
 track.className="score-track";
 const fill=document.createElement("div");
 fill.className="score-fill";
-fill.style.width=(p[1]/p[2]*100)+"%";
+fill.style.width=(p[1]===null?0:p[1]/p[2]*100)+"%";
 track.appendChild(fill);
 line.appendChild(top);line.appendChild(track);
 box.appendChild(line);
@@ -794,4 +794,3 @@ loadApp(data.session.user).finally(()=>{sessionLoading=false;});
 </script>
 </body>
 </html>
-
