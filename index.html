@@ -24,7 +24,7 @@ button{border:0;border-radius:12px;padding:13px 16px;background:#222;color:white
 button:disabled{opacity:.4}
 .primary{width:100%;margin-top:12px;padding:15px}
 .secondary{background:#eee;color:#222}
-input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size:16px;margin:10px 0}
+input,select{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size:16px;margin:10px 0;background:white;color:#222}
 #app,#guided,#restScreen,#finish,#passwordReset{display:none}
 .workout{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .workout h3{margin:7px 0 4px;font-size:17px}
@@ -37,7 +37,6 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 .stat-label{font-size:12px;color:#888}
 #message,#resetMessage{font-size:13px;color:#777;margin-top:12px}
 .weight-label{font-size:12px;color:#888;font-weight:650;margin-top:20px;display:block}
-.weight-input{margin:7px 0 0}
 .small{font-size:12px;color:#888}
 .history-row{padding:12px 0;border-top:1px solid #eee}
 .history-row strong{font-size:14px}
@@ -106,7 +105,7 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 <div class="card">
 <div class="eyebrow">YOUR STRENGTH PROGRESS</div>
 <h2>Exercise records</h2>
-<p class="tip">Your latest and heaviest recorded kettlebell weights.</p>
+<p class="tip">Your latest weights, personal bests and progression guidance.</p>
 <div id="strengthHistory"></div>
 </div>
 
@@ -129,8 +128,17 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 <h1 id="exerciseName"></h1>
 <div class="stat" id="exerciseReps"></div>
 <p class="tip" id="exerciseTip"></p>
+
 <label class="weight-label" for="exerciseWeight">KETTLEBELL WEIGHT USED (KG)</label>
-<input class="weight-input" id="exerciseWeight" type="number" min="0" max="100" step="0.5" placeholder="Enter weight, or leave blank for bodyweight">
+<input id="exerciseWeight" type="number" min="0" max="100" step="0.5" placeholder="Enter weight in kg">
+
+<label class="weight-label" for="exerciseDifficulty">HOW DID THAT EXERCISE FEEL?</label>
+<select id="exerciseDifficulty">
+<option value="easy">Easy – could comfortably do more</option>
+<option value="about_right" selected>About right – challenging but controlled</option>
+<option value="difficult">Difficult – struggled to complete</option>
+</select>
+
 <button class="primary" onclick="completeExercise()">Complete exercise</button>
 <button class="primary secondary" onclick="endEarly()">Finish workout early</button>
 </div>
@@ -216,32 +224,15 @@ const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 return Math.min(520,Math.max(1,Math.floor((today-start)/86400000/7)+1));
 }
 
-function getBlock(){
-return Math.ceil(getWeek()/8);
-}
-
-function getBlockWeek(){
-return ((getWeek()-1)%8)+1;
-}
+function getBlock(){return Math.ceil(getWeek()/8)}
+function getBlockWeek(){return ((getWeek()-1)%8)+1}
 
 function getBlockInfo(){
 const block=getBlock();
-if(block===1)return {
-title:"Foundation",
-description:"Build technique, consistency and confidence. Start with manageable weights and focus on good movement."
-};
-if(block===2)return {
-title:"Fitness development",
-description:"Build your work capacity. Keep your technique consistent and gradually increase repetitions where comfortable."
-};
-if(block===3)return {
-title:"Strength & conditioning",
-description:"Develop strength and stamina. Focus on controlled movement and consider a heavier kettlebell when your current weight feels manageable."
-};
-return {
-title:"Ongoing progression",
-description:"Continue building strength and fitness. Progress gradually through repetitions, control and suitable increases in weight."
-};
+if(block===1)return {title:"Foundation",description:"Build technique, consistency and confidence. Start with manageable weights and focus on good movement."};
+if(block===2)return {title:"Fitness development",description:"Build your work capacity. Keep your technique consistent and gradually increase repetitions where comfortable."};
+if(block===3)return {title:"Strength & conditioning",description:"Develop strength and stamina. Focus on controlled movement and consider a heavier kettlebell when your current weight feels manageable."};
+return {title:"Ongoing progression",description:"Continue building strength and fitness. Progress gradually through repetitions, control and suitable increases in weight."};
 }
 
 function show(id){
@@ -251,11 +242,7 @@ document.getElementById(x).style.display=x===id?"block":"none";
 }
 
 function updateProgress(){
-const week=getWeek();
-const block=getBlock();
-const blockWeek=getBlockWeek();
-const info=getBlockInfo();
-
+const week=getWeek(),block=getBlock(),blockWeek=getBlockWeek(),info=getBlockInfo();
 document.getElementById("phaseTitle").textContent="Block "+block+": "+info.title;
 document.getElementById("phaseDescription").textContent=info.description;
 document.getElementById("weekLabel").textContent="Week "+week+" · Week "+blockWeek+" of block "+block;
@@ -264,15 +251,10 @@ document.getElementById("blockLabel").textContent="Your programme continues beyo
 }
 
 function previewApp(){
-user=null;
-logs=[];
-exerciseRecords=[];
+user=null;logs=[];exerciseRecords=[];
 trainingStartDate=localStorage.getItem("20min_start_date")||dateString(new Date());
 localStorage.setItem("20min_start_date",trainingStartDate);
-show("app");
-updateProgress();
-render();
-renderProgress();
+show("app");updateProgress();render();renderProgress();
 }
 
 async function signIn(){
@@ -289,9 +271,7 @@ async function resetPassword(){
 const email=document.getElementById("email").value.trim();
 if(!email){message("Enter your email address first.");return;}
 message("Sending password setup email...");
-const {error}=await db.auth.resetPasswordForEmail(email,{
-redirectTo:location.origin+location.pathname
-});
+const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
 message(error?error.message:"Check your email for the password setup link.");
 }
 
@@ -302,18 +282,13 @@ document.getElementById("resetMessage").textContent="Use at least 8 characters."
 return;
 }
 const {error}=await db.auth.updateUser({password});
-if(error){
-document.getElementById("resetMessage").textContent=error.message;
-return;
-}
+if(error){document.getElementById("resetMessage").textContent=error.message;return;}
 document.getElementById("newPassword").value="";
 const {data}=await db.auth.getUser();
 if(data.user)await loadApp(data.user);
 }
 
-function message(s){
-document.getElementById("message").textContent=s;
-}
+function message(s){document.getElementById("message").textContent=s}
 
 async function loadApp(u){
 user=u;
@@ -322,36 +297,25 @@ const {data,error}=await db.from("fitness_profiles")
 .select("training_start_date").single();
 if(error){alert("Profile error: "+error.message);return;}
 trainingStartDate=data.training_start_date;
-show("app");
-updateProgress();
-await loadLogs();
+show("app");updateProgress();await loadLogs();
 }
 
 async function loadLogs(){
 const {data,error}=await db.from("workout_logs")
 .select("*").eq("user_id",user.id)
 .order("completed_at",{ascending:false});
-
 if(error){alert(error.message);return;}
-
 logs=data||[];
 document.getElementById("count").textContent=logs.length+" workouts";
-
 await loadPerformance();
-render();
-renderProgress();
+render();renderProgress();
 }
 
 async function loadPerformance(){
 const {data,error}=await db.from("exercise_performance")
 .select("*").eq("user_id",user.id)
 .order("created_at",{ascending:false});
-
-if(error){
-alert("Performance history error: "+error.message);
-return;
-}
-
+if(error){alert("Performance history error: "+error.message);return;}
 exerciseRecords=data||[];
 }
 
@@ -360,13 +324,10 @@ const now=new Date();
 const monday=new Date(now);
 monday.setHours(0,0,0,0);
 monday.setDate(now.getDate()-((now.getDay()+6)%7));
-
 const mondayString=dateString(monday);
 const thisWeek=logs.filter(l=>l.completed_on>=mondayString);
 
-document.getElementById("weeklyCount").textContent=
-thisWeek.length+" workouts this week";
-
+document.getElementById("weeklyCount").textContent=thisWeek.length+" workouts this week";
 document.getElementById("weeklyMessage").textContent=
 thisWeek.length>=4?"Excellent work. You've completed all four sessions.":
 thisWeek.length>=2?"Good consistency. Keep going.":
@@ -380,81 +341,77 @@ const start=new Date(monday);
 start.setDate(start.getDate()-i*7);
 const end=new Date(start);
 end.setDate(end.getDate()+6);
-
-const count=logs.filter(l=>{
-return l.completed_on>=dateString(start)&&
-l.completed_on<=dateString(end);
-}).length;
-
+const count=logs.filter(l=>l.completed_on>=dateString(start)&&l.completed_on<=dateString(end)).length;
 const line=document.createElement("div");
 line.className="week-row";
-
 const label=document.createElement("span");
 label.textContent=i===0?"This week":i+" week"+(i===1?"":"s")+" ago";
-
 const value=document.createElement("strong");
 value.textContent=count+" workouts";
-
-line.appendChild(label);
-line.appendChild(value);
-history.appendChild(line);
+line.appendChild(label);line.appendChild(value);history.appendChild(line);
+}
+renderStrength();
 }
 
-renderStrength();
+function getExerciseHistory(name){
+return exerciseRecords.filter(r=>r.exercise_name===name&&r.kettlebell_weight_kg!==null);
+}
+
+function getRecommendation(name){
+const history=getExerciseHistory(name);
+if(!history.length)return "Record a weight and difficulty rating to start tracking progression.";
+
+const recent=history.slice(0,3);
+const latest=recent[0];
+const weight=Number(latest.kettlebell_weight_kg);
+
+if(recent.length>=3&&recent.every(r=>r.difficulty==="easy")){
+return "Three recent Easy ratings. Consider trying the next suitable weight, if you can maintain good technique.";
+}
+if(recent.some(r=>r.difficulty==="difficult")){
+return "Recently rated Difficult. Stay at this weight or reduce it until you can complete the exercise comfortably with good technique.";
+}
+if(latest.difficulty==="easy"){
+return "Feeling manageable. Keep recording sessions; another couple of comfortable sessions will help confirm readiness to progress.";
+}
+if(latest.difficulty==="about_right"){
+return "Good level. Keep practising at "+weight+"kg for now.";
+}
+return "Keep building consistent, controlled repetitions.";
 }
 
 function renderStrength(){
 const strength=document.getElementById("strengthHistory");
 strength.innerHTML="";
-
-const grouped={};
-
-exerciseRecords.forEach(r=>{
-if(r.kettlebell_weight_kg===null||r.kettlebell_weight_kg===undefined)return;
-
-const name=r.exercise_name;
-const weight=Number(r.kettlebell_weight_kg);
-
-if(!grouped[name]){
-grouped[name]={
-best:weight,
-latest:weight,
-latestDate:r.created_at
-};
-}else{
-grouped[name].best=Math.max(grouped[name].best,weight);
-}
-});
-
-const names=Object.keys(grouped);
+const names=[...new Set(exerciseRecords.map(r=>r.exercise_name))].sort();
 
 if(!names.length){
 strength.textContent="Complete a workout and record your weights to see your progress here.";
 return;
 }
 
-names.sort();
-
 names.forEach(name=>{
-const item=grouped[name];
+const history=getExerciseHistory(name);
 const row=document.createElement("div");
 row.className="history-row";
-
 const title=document.createElement("strong");
 title.textContent=name;
+row.appendChild(title);
 
+if(history.length){
+const latest=history[0];
+const best=Math.max(...history.map(r=>Number(r.kettlebell_weight_kg)));
 const detail=document.createElement("p");
-detail.textContent="Latest recorded: "+item.latest+"kg · Personal best: "+item.best+"kg";
+detail.textContent="Latest: "+latest.kettlebell_weight_kg+"kg · Personal best: "+best+"kg";
+row.appendChild(detail);
+}else{
+const detail=document.createElement("p");
+detail.textContent="No kettlebell weights recorded yet.";
+row.appendChild(detail);
+}
 
 const suggestion=document.createElement("p");
-suggestion.textContent=item.best>=16?
-"Keep building consistency with this weight.":
-item.best>=12?
-"Once your sets feel controlled and comfortable, consider trying the next suitable weight.":
-"Focus on consistent technique before increasing weight.";
-
-row.appendChild(title);
-row.appendChild(detail);
+suggestion.textContent=getRecommendation(name);
 row.appendChild(suggestion);
 strength.appendChild(row);
 });
@@ -473,10 +430,7 @@ return !["Glute bridge","Dead bug","Reverse lunge","Calf raises"].includes(name)
 
 function startWorkout(id){
 selected=plans.find(p=>p.id===id);
-round=1;
-exerciseIndex=0;
-completedSteps=0;
-performance={};
+round=1;exerciseIndex=0;completedSteps=0;performance={};
 totalRounds=getBlock()===1&&getBlockWeek()<=2?2:3;
 show("guided");
 document.getElementById("guidedTitle").textContent=selected.name;
@@ -486,30 +440,17 @@ renderExercise();
 
 function getReps(item){
 let reps=item[1];
-const block=getBlock();
-const blockWeek=getBlockWeek();
-
-if(block===1&&blockWeek>=5&&blockWeek<=6){
-reps=reps.replace(/\d+/,n=>String(Number(n)+2));
-}
-if(block===1&&blockWeek>=7){
-reps+=" · slow and controlled";
-}
-if(block===2){
-reps=reps.replace(/\d+/,n=>String(Number(n)+2));
-}
-if(block===3){
-reps+=" · controlled movement";
-}
-if(block>=4){
-reps+=" · progress at your own pace";
-}
+const block=getBlock(),blockWeek=getBlockWeek();
+if(block===1&&blockWeek>=5&&blockWeek<=6)reps=reps.replace(/\d+/,n=>String(Number(n)+2));
+if(block===1&&blockWeek>=7)reps+=" · slow and controlled";
+if(block===2)reps=reps.replace(/\d+/,n=>String(Number(n)+2));
+if(block===3)reps+=" · controlled movement";
+if(block>=4)reps+=" · progress at your own pace";
 return reps;
 }
 
 function renderExercise(){
 const item=selected.items[exerciseIndex];
-
 document.getElementById("roundLabel").textContent="ROUND "+round+" OF "+totalRounds;
 document.getElementById("exerciseLabel").textContent="EXERCISE "+(exerciseIndex+1)+" OF "+selected.items.length;
 document.getElementById("exerciseNumber").textContent="EXERCISE "+(exerciseIndex+1);
@@ -520,13 +461,9 @@ document.getElementById("workoutBar").style.width=(completedSteps/(totalRounds*s
 
 const weightInput=document.getElementById("exerciseWeight");
 const key=selected.id+"_"+exerciseIndex;
-
-if(performance[key]){
-weightInput.value=performance[key].weight??"";
-}else{
-weightInput.value=isWeightedExercise(item[0])?"12":"";
-}
+weightInput.value=performance[key]?.weight??(isWeightedExercise(item[0])?"12":"");
 weightInput.placeholder=isWeightedExercise(item[0])?"Enter weight in kg":"Bodyweight or optional weight";
+document.getElementById("exerciseDifficulty").value=performance[key]?.difficulty||"about_right";
 }
 
 function completeExercise(){
@@ -534,10 +471,10 @@ const item=selected.items[exerciseIndex];
 const key=selected.id+"_"+exerciseIndex;
 const rawWeight=document.getElementById("exerciseWeight").value;
 const weight=rawWeight===""?null:Number(rawWeight);
+const difficulty=document.getElementById("exerciseDifficulty").value;
 
 if(rawWeight!==""&&(!Number.isFinite(weight)||weight<0||weight>100)){
-alert("Please enter a valid weight in kg.");
-return;
+alert("Please enter a valid weight in kg.");return;
 }
 
 if(!performance[key]){
@@ -546,36 +483,28 @@ exercise_id:selected.id+"_"+exerciseIndex,
 exercise_name:item[0],
 weight:weight,
 reps:parseInt(item[1],10)||0,
-sets:0
+sets:0,
+difficulty:difficulty
 };
 }
-
 performance[key].weight=weight;
+performance[key].difficulty=difficulty;
 performance[key].sets++;
 completedSteps++;
 
 if(exerciseIndex<selected.items.length-1){
-exerciseIndex++;
-renderExercise();
-return;
+exerciseIndex++;renderExercise();return;
 }
-
 if(round<totalRounds){
-round++;
-startRest();
-return;
+round++;startRest();return;
 }
-
 finishWorkout();
 }
 
 function startRest(){
-restSeconds=60;
-show("restScreen");
-updateRest();
+restSeconds=60;show("restScreen");updateRest();
 restInterval=setInterval(()=>{
-restSeconds--;
-updateRest();
+restSeconds--;updateRest();
 if(restSeconds<=0)skipRest();
 },1000);
 }
@@ -586,29 +515,20 @@ document.getElementById("restTimer").textContent=String(m).padStart(2,"0")+":"+S
 }
 
 function skipRest(){
-clearInterval(restInterval);
-restInterval=null;
-exerciseIndex=0;
-show("guided");
-renderExercise();
+clearInterval(restInterval);restInterval=null;
+exerciseIndex=0;show("guided");renderExercise();
 }
 
 function endEarly(){
-if(confirm("Finish this workout now? Your completed exercises will be saved.")){
-finishWorkout();
-}
+if(confirm("Finish this workout now? Your completed exercises will be saved."))finishWorkout();
 }
 
 async function finishWorkout(){
-clearInterval(restInterval);
-restInterval=null;
-show("finish");
-
+clearInterval(restInterval);restInterval=null;show("finish");
 document.getElementById("finishName").textContent=selected.name;
 document.getElementById("finishRounds").textContent=round;
 document.getElementById("finishExercises").textContent=completedSteps;
 document.getElementById("saveStatus").textContent=user?"Saving your workout...":"Preview mode: workout not saved.";
-
 if(!user)return;
 
 const {data:log,error}=await db.from("workout_logs").insert({
@@ -632,28 +552,24 @@ exercise_id:p.exercise_id,
 exercise_name:p.exercise_name,
 kettlebell_weight_kg:p.weight,
 reps:p.reps,
-sets:p.sets
+sets:p.sets,
+difficulty:p.difficulty
 }));
 
 if(records.length){
 const {error:performanceError}=await db.from("exercise_performance").insert(records);
-
 if(performanceError){
 document.getElementById("saveStatus").textContent="Workout saved, but exercise details could not be saved: "+performanceError.message;
-await loadLogs();
-return;
+await loadLogs();return;
 }
 }
 
-document.getElementById("saveStatus").textContent="Workout and exercise weights saved successfully.";
+document.getElementById("saveStatus").textContent="Workout, weights and difficulty ratings saved successfully.";
 await loadLogs();
 }
 
 function returnHome(){
-show("app");
-updateProgress();
-render();
-renderProgress();
+show("app");updateProgress();render();renderProgress();
 }
 
 async function signOut(){
@@ -662,12 +578,8 @@ location.reload();
 }
 
 let sessionLoading=false;
-
 db.auth.onAuthStateChange((event,session)=>{
-if(event==="PASSWORD_RECOVERY"){
-show("passwordReset");
-return;
-}
+if(event==="PASSWORD_RECOVERY"){show("passwordReset");return;}
 if(event==="SIGNED_IN"&&session?.user&&!sessionLoading){
 sessionLoading=true;
 setTimeout(async()=>{
