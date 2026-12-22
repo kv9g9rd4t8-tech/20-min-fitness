@@ -64,6 +64,13 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 <div class="eyebrow">TODAY'S WORKOUT</div>
 <h2 id="workoutTitle"></h2>
 <div id="exercises"></div>
+<div class="card" style="text-align:center;background:#f7f7f5">
+<div class="eyebrow">WORKOUT TIMER</div>
+<h1 id="timer" style="font-size:48px;margin:15px">20:00</h1>
+<button onclick="startTimer()">Start workout</button>
+<button onclick="restTimer()" style="background:#777">60 sec rest</button>
+<button onclick="resetTimer()" style="background:#ddd;color:#222">Reset</button>
+</div>
 <button class="primary" onclick="completeWorkout()">Mark workout complete</button>
 <button class="primary" style="background:#eee;color:#222;margin-top:8px" onclick="closeWorkout()">Back to plan</button>
 </div>
@@ -144,7 +151,43 @@ document.getElementById("exercises").innerHTML=selected.items.map(x=>
 document.getElementById("details").scrollIntoView({behavior:"smooth"});
 }
 function closeWorkout(){document.getElementById("details").style.display="none";}
+let timerInterval=null;
+let secondsLeft=1200;
 
+function updateTimer(){
+ const m=Math.floor(secondsLeft/60);
+ const s=secondsLeft%60;
+ document.getElementById("timer").textContent=
+ String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+function startTimer(){
+ if(timerInterval)return;
+ timerInterval=setInterval(()=>{
+  secondsLeft--;
+  updateTimer();
+  if(secondsLeft<=0){
+   clearInterval(timerInterval);
+   timerInterval=null;
+   alert("20 minutes complete. Great work!");
+  }
+ },1000);
+}
+
+function restTimer(){
+ clearInterval(timerInterval);
+ timerInterval=null;
+ secondsLeft=60;
+ updateTimer();
+ startTimer();
+}
+
+function resetTimer(){
+ clearInterval(timerInterval);
+ timerInterval=null;
+ secondsLeft=1200;
+ updateTimer();
+}
 async function completeWorkout(){
 if(!selected||!user)return;
 const today=new Date();
