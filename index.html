@@ -25,7 +25,7 @@ button:disabled{opacity:.4}
 .primary{width:100%;margin-top:12px;padding:15px}
 .secondary{background:#eee;color:#222}
 input,select{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size:16px;margin:10px 0;background:white;color:#222}
-#app,#guided,#restScreen,#finish,#passwordReset{display:none}
+#app,#guided,#restScreen,#finish,#passwordReset,#ratingScreen{display:none}
 .workout{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .workout h3{margin:7px 0 4px;font-size:17px}
 .workout p{margin:0;font-size:13px;color:#888}
@@ -42,6 +42,8 @@ input,select{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;fo
 .history-row strong{font-size:14px}
 .history-row p{font-size:13px;color:#888;margin:5px 0 0}
 .week-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #eee;font-size:13px}
+.rating-option{display:block;width:100%;text-align:left;margin:10px 0;background:#eee;color:#222;padding:16px;border:1px solid #e5e5e5}
+.rating-option.selected{background:#222;color:white;border-color:#222}
 </style>
 </head>
 <body>
@@ -128,17 +130,8 @@ input,select{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;fo
 <h1 id="exerciseName"></h1>
 <div class="stat" id="exerciseReps"></div>
 <p class="tip" id="exerciseTip"></p>
-
 <label class="weight-label" for="exerciseWeight">KETTLEBELL WEIGHT USED (KG)</label>
 <input id="exerciseWeight" type="number" min="0" max="100" step="0.5" placeholder="Enter weight in kg">
-
-<label class="weight-label" for="exerciseDifficulty">HOW DID THAT EXERCISE FEEL?</label>
-<select id="exerciseDifficulty">
-<option value="easy">Easy – could comfortably do more</option>
-<option value="about_right" selected>About right – challenging but controlled</option>
-<option value="difficult">Difficult – struggled to complete</option>
-</select>
-
 <button class="primary" onclick="completeExercise()">Complete exercise</button>
 <button class="primary secondary" onclick="endEarly()">Finish workout early</button>
 </div>
@@ -153,6 +146,28 @@ input,select{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;fo
 <div class="timer" id="restTimer">01:00</div>
 <p class="muted">Relax and get ready for the next round.</p>
 <button class="primary" onclick="skipRest()">Skip rest</button>
+</div>
+</section>
+
+<section id="ratingScreen">
+<div class="eyebrow">WORKOUT COMPLETE</div>
+<h1>How did that feel?</h1>
+<p class="sub">Think about the whole workout, not just one exercise.</p>
+<div class="card">
+<button class="rating-option" id="ratingEasy" onclick="chooseRating('easy')">
+<strong>Easy</strong><br>
+<span class="small">I could comfortably have done more.</span>
+</button>
+<button class="rating-option selected" id="ratingAboutRight" onclick="chooseRating('about_right')">
+<strong>About right</strong><br>
+<span class="small">Challenging but manageable.</span>
+</button>
+<button class="rating-option" id="ratingDifficult" onclick="chooseRating('difficult')">
+<strong>Difficult</strong><br>
+<span class="small">I struggled to complete the workout.</span>
+</button>
+<button class="primary" id="saveWorkoutButton" onclick="saveWorkout()">Save workout</button>
+<p class="small" id="ratingStatus"></p>
 </div>
 </section>
 
@@ -210,12 +225,12 @@ let user=null,logs=[],trainingStartDate=null;
 let exerciseRecords=[];
 let selected=null,round=1,exerciseIndex=0,totalRounds=2;
 let restInterval=null,restSeconds=60,completedSteps=0;
-let performance={};
+let performance={},overallRating="about_right";
+let workoutSaving=false;
 
 function dateString(d){
 return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
-
 function getWeek(){
 if(!trainingStartDate)return 1;
 const start=new Date(trainingStartDate+"T00:00:00");
@@ -223,7 +238,6 @@ const now=new Date();
 const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 return Math.min(520,Math.max(1,Math.floor((today-start)/86400000/7)+1));
 }
-
 function getBlock(){return Math.ceil(getWeek()/8)}
 function getBlockWeek(){return ((getWeek()-1)%8)+1}
 
@@ -236,7 +250,7 @@ return {title:"Ongoing progression",description:"Continue building strength and 
 }
 
 function show(id){
-["login","passwordReset","app","guided","restScreen","finish"].forEach(x=>{
+["login","passwordReset","app","guided","restScreen","ratingScreen","finish"].forEach(x=>{
 document.getElementById(x).style.display=x===id?"block":"none";
 });
 }
@@ -359,8 +373,7 @@ return exerciseRecords.filter(r=>r.exercise_name===name&&r.kettlebell_weight_kg!
 
 function getRecommendation(name){
 const history=getExerciseHistory(name);
-if(!history.length)return "Record a weight and difficulty rating to start tracking progression.";
-
+if(!history.length)return "Record your exercise weights to start tracking progression.";
 const recent=history.slice(0,3);
 const latest=recent[0];
 const weight=Number(latest.kettlebell_weight_kg);
@@ -369,10 +382,10 @@ if(recent.length>=3&&recent.every(r=>r.difficulty==="easy")){
 return "Three recent Easy ratings. Consider trying the next suitable weight, if you can maintain good technique.";
 }
 if(recent.some(r=>r.difficulty==="difficult")){
-return "Recently rated Difficult. Stay at this weight or reduce it until you can complete the exercise comfortably with good technique.";
+return "A recent workout was rated Difficult. Stay at this weight or reduce it until the exercise feels controlled.";
 }
 if(latest.difficulty==="easy"){
-return "Feeling manageable. Keep recording sessions; another couple of comfortable sessions will help confirm readiness to progress.";
+return "Feeling manageable. Keep recording sessions to confirm readiness to progress.";
 }
 if(latest.difficulty==="about_right"){
 return "Good level. Keep practising at "+weight+"kg for now.";
@@ -431,6 +444,7 @@ return !["Glute bridge","Dead bug","Reverse lunge","Calf raises"].includes(name)
 function startWorkout(id){
 selected=plans.find(p=>p.id===id);
 round=1;exerciseIndex=0;completedSteps=0;performance={};
+workoutSaving=false;
 totalRounds=getBlock()===1&&getBlockWeek()<=2?2:3;
 show("guided");
 document.getElementById("guidedTitle").textContent=selected.name;
@@ -463,7 +477,6 @@ const weightInput=document.getElementById("exerciseWeight");
 const key=selected.id+"_"+exerciseIndex;
 weightInput.value=performance[key]?.weight??(isWeightedExercise(item[0])?"12":"");
 weightInput.placeholder=isWeightedExercise(item[0])?"Enter weight in kg":"Bodyweight or optional weight";
-document.getElementById("exerciseDifficulty").value=performance[key]?.difficulty||"about_right";
 }
 
 function completeExercise(){
@@ -471,7 +484,6 @@ const item=selected.items[exerciseIndex];
 const key=selected.id+"_"+exerciseIndex;
 const rawWeight=document.getElementById("exerciseWeight").value;
 const weight=rawWeight===""?null:Number(rawWeight);
-const difficulty=document.getElementById("exerciseDifficulty").value;
 
 if(rawWeight!==""&&(!Number.isFinite(weight)||weight<0||weight>100)){
 alert("Please enter a valid weight in kg.");return;
@@ -483,12 +495,11 @@ exercise_id:selected.id+"_"+exerciseIndex,
 exercise_name:item[0],
 weight:weight,
 reps:parseInt(item[1],10)||0,
-sets:0,
-difficulty:difficulty
+sets:0
 };
 }
+
 performance[key].weight=weight;
-performance[key].difficulty=difficulty;
 performance[key].sets++;
 completedSteps++;
 
@@ -523,13 +534,41 @@ function endEarly(){
 if(confirm("Finish this workout now? Your completed exercises will be saved."))finishWorkout();
 }
 
-async function finishWorkout(){
-clearInterval(restInterval);restInterval=null;show("finish");
-document.getElementById("finishName").textContent=selected.name;
-document.getElementById("finishRounds").textContent=round;
-document.getElementById("finishExercises").textContent=completedSteps;
-document.getElementById("saveStatus").textContent=user?"Saving your workout...":"Preview mode: workout not saved.";
-if(!user)return;
+function finishWorkout(){
+clearInterval(restInterval);
+restInterval=null;
+overallRating="about_right";
+updateRatingButtons();
+document.getElementById("ratingStatus").textContent="";
+document.getElementById("saveWorkoutButton").disabled=false;
+document.getElementById("saveWorkoutButton").textContent="Save workout";
+show("ratingScreen");
+}
+
+function chooseRating(rating){
+overallRating=rating;
+updateRatingButtons();
+}
+
+function updateRatingButtons(){
+document.getElementById("ratingEasy").classList.toggle("selected",overallRating==="easy");
+document.getElementById("ratingAboutRight").classList.toggle("selected",overallRating==="about_right");
+document.getElementById("ratingDifficult").classList.toggle("selected",overallRating==="difficult");
+}
+
+async function saveWorkout(){
+if(workoutSaving)return;
+workoutSaving=true;
+
+document.getElementById("saveWorkoutButton").disabled=true;
+document.getElementById("saveWorkoutButton").textContent="Saving...";
+document.getElementById("ratingStatus").textContent="";
+
+if(!user){
+showFinish("Preview mode: workout not saved.");
+workoutSaving=false;
+return;
+}
 
 const {data:log,error}=await db.from("workout_logs").insert({
 user_id:user.id,
@@ -537,11 +576,15 @@ workout_id:selected.id,
 workout_name:selected.name,
 training_week:getWeek(),
 training_block:getBlock(),
-rounds:round
+rounds:round,
+effort:overallRating
 }).select("id").single();
 
 if(error){
-document.getElementById("saveStatus").textContent="Workout completed, but saving failed: "+error.message;
+document.getElementById("ratingStatus").textContent="Saving failed: "+error.message;
+document.getElementById("saveWorkoutButton").disabled=false;
+document.getElementById("saveWorkoutButton").textContent="Try saving again";
+workoutSaving=false;
 return;
 }
 
@@ -553,19 +596,32 @@ exercise_name:p.exercise_name,
 kettlebell_weight_kg:p.weight,
 reps:p.reps,
 sets:p.sets,
-difficulty:p.difficulty
+difficulty:overallRating
 }));
 
 if(records.length){
 const {error:performanceError}=await db.from("exercise_performance").insert(records);
 if(performanceError){
-document.getElementById("saveStatus").textContent="Workout saved, but exercise details could not be saved: "+performanceError.message;
-await loadLogs();return;
+document.getElementById("ratingStatus").textContent="Workout saved, but exercise details could not be saved: "+performanceError.message;
+workoutSaving=false;
+return;
 }
 }
 
-document.getElementById("saveStatus").textContent="Workout, weights and difficulty ratings saved successfully.";
+document.getElementById("finishName").textContent=selected.name;
+document.getElementById("finishRounds").textContent=round;
+document.getElementById("finishExercises").textContent=completedSteps;
+showFinish("Workout and overall rating saved successfully.");
 await loadLogs();
+workoutSaving=false;
+}
+
+function showFinish(status){
+document.getElementById("finishName").textContent=selected.name;
+document.getElementById("finishRounds").textContent=round;
+document.getElementById("finishExercises").textContent=completedSteps;
+document.getElementById("saveStatus").textContent=status;
+show("finish");
 }
 
 function returnHome(){
