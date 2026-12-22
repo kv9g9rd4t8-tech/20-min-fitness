@@ -3,6 +3,7 @@
 <html lang="en">
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f7f5">
 <title>20 MIN</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -13,6 +14,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .logo{font-size:25px;font-weight:850;letter-spacing:-1.5px}
 .tag{font-size:11px;color:#777;letter-spacing:1px}
 h1{font-size:32px;letter-spacing:-1px;margin:0 0 8px}
+h2{font-size:22px;margin:12px 0}
 .sub{color:#777;margin:0 0 25px}
 .card{background:white;border:1px solid #e9e9e5;border-radius:18px;padding:20px;margin:14px 0}
 .eyebrow{font-size:11px;letter-spacing:1.2px;color:#888;font-weight:700}
@@ -21,7 +23,7 @@ h1{font-size:32px;letter-spacing:-1px;margin:0 0 8px}
 .workout p{margin:0;color:#888;font-size:13px}
 button{border:0;border-radius:12px;padding:12px 16px;background:#222;color:white;font-weight:650;font-size:14px}
 button:disabled{opacity:.5}
-.primary{width:100%;margin-top:18px;padding:15px}
+.primary{width:100%;margin-top:12px;padding:15px}
 input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size:16px;margin:10px 0}
 .exercise{padding:13px 0;border-bottom:1px solid #eee}
 .exercise:last-child{border:0}
@@ -30,6 +32,11 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 .small{font-size:12px;color:#888}
 #message{font-size:13px;color:#777;margin-top:12px}
 #app{display:none}
+#details{display:none}
+#timer{font-size:48px;margin:15px}
+.progress{background:#eee;height:7px;border-radius:10px;overflow:hidden;margin:14px 0 8px}
+#progressBar{background:#222;width:12.5%;height:7px}
+.tip{font-size:13px;color:#777;line-height:1.5}
 </style>
 </head>
 <body>
@@ -54,81 +61,162 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 <section id="app">
 <h1 id="greeting">Let's get stronger.</h1>
 <p class="sub">Your next 20 minutes start here.</p>
+
+<div class="card">
+<div class="eyebrow">YOUR 8-WEEK PROGRAMME</div>
+<h2 id="phaseTitle">Weeks 1–2: Build foundations</h2>
+<p id="phaseDescription" class="tip">2 rounds · Learn the movements and build good technique.</p>
+<div class="progress"><div id="progressBar"></div></div>
+<p id="weekLabel" class="small">Week 1 of 8</p>
+</div>
+
 <div class="card">
 <div class="eyebrow">YOUR PROGRESS</div>
 <h1 id="count">0 workouts</h1>
 <p class="small">Workouts completed in your programme</p>
 </div>
+
 <div class="eyebrow" style="margin:25px 0 10px">YOUR WEEKLY PLAN</div>
 <div id="workouts"></div>
-<div class="card" id="details" style="display:none">
+
+<div class="card" id="details">
 <div class="eyebrow">TODAY'S WORKOUT</div>
 <h2 id="workoutTitle"></h2>
+<p id="roundInfo" class="tip"></p>
 <div id="exercises"></div>
+
 <div class="card" style="text-align:center;background:#f7f7f5">
 <div class="eyebrow">WORKOUT TIMER</div>
-<h1 id="timer" style="font-size:48px;margin:15px">20:00</h1>
+<h1 id="timer">20:00</h1>
 <button onclick="startTimer()">Start workout</button>
 <button onclick="restTimer()" style="background:#777">60 sec rest</button>
 <button onclick="resetTimer()" style="background:#ddd;color:#222">Reset</button>
 </div>
+
 <button class="primary" onclick="completeWorkout()">Mark workout complete</button>
-<button class="primary" style="background:#eee;color:#222;margin-top:8px" onclick="closeWorkout()">Back to plan</button>
+<button class="primary" style="background:#eee;color:#222" onclick="closeWorkout()">Back to plan</button>
 </div>
+
 <button class="primary" style="background:#eee;color:#222" onclick="signOut()">Sign out</button>
 </section>
 </main>
 
 <script>
-const SUPABASE_URL = "https://gwugjwmiafhgjjblllyh.supabase.co";
-const SUPABASE_KEY = "sb_publishable_eLo7JH_COR20OC23bTau1A_xVYeSPHf";
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL="https://gwugjwmiafhgjjblllyh.supabase.co";
+const SUPABASE_KEY="sb_publishable_eLo7JH_COR20OC23bTau1A_xVYeSPHf";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const plans = [
+const plans=[
 {id:"monday",day:"MONDAY",name:"Full-body strength",items:[
-["Goblet squat","10 reps"],["Kettlebell deadlift","12 reps"],
-["Single-arm row","10 each side"],["Floor press","10 reps"],
-["Glute bridge","15 reps"]]},
+["Goblet squat","10 reps","Hold the kettlebell close to your chest. Sit your hips down and keep your chest lifted."],
+["Kettlebell deadlift","12 reps","Hinge at your hips, bend your knees slightly and lower the kettlebell with a straight back."],
+["Single-arm row","10 each side","Support yourself with your free hand. Pull the kettlebell towards your hip."],
+["Floor press","10 reps","Lie on your back and press the kettlebell upwards with control."],
+["Glute bridge","15 reps","Lie on your back, bend your knees and lift your hips. Squeeze your glutes."]]},
 {id:"tuesday",day:"TUESDAY",name:"Upper body & core",items:[
-["Single-arm row","10 each side"],["Floor press","10 reps"],
-["Half-kneeling press","8 each side"],["Kettlebell bicep curl","10 reps"],
-["Dead bug","10 each side"]]},
+["Single-arm row","10 each side","Keep your back flat and pull your elbow towards your hip."],
+["Floor press","10 reps","Lie on your back and press upwards. Keep the movement controlled."],
+["Half-kneeling press","8 each side","Kneel on one knee and press only if the weight feels comfortable. Use bodyweight otherwise."],
+["Kettlebell bicep curl","10 reps","Keep your elbows close to your sides and curl slowly."],
+["Dead bug","10 each side","Lie on your back and slowly extend opposite arm and leg while keeping your back controlled."]]},
 {id:"thursday",day:"THURSDAY",name:"Legs & glutes",items:[
-["Goblet squat","10 reps"],["Kettlebell Romanian deadlift","12 reps"],
-["Reverse lunge","8 each side"],["Glute bridge","15 reps"],
-["Calf raises","15 reps"]]},
+["Goblet squat","10 reps","Hold the kettlebell at your chest and squat with control."],
+["Kettlebell Romanian deadlift","12 reps","Push your hips backwards and lower the kettlebell along your legs."],
+["Reverse lunge","8 each side","Step backwards, lower gently and push through your front foot. Bodyweight is fine."],
+["Glute bridge","15 reps","Lift your hips and squeeze your glutes at the top."],
+["Calf raises","15 reps","Rise onto your toes, pause, then lower slowly."]]},
 {id:"saturday",day:"SATURDAY",name:"Full-body strength",items:[
-["Kettlebell deadlift","12 reps"],["Goblet squat","10 reps"],
-["Single-arm row","10 each side"],["Farmer carry","30 seconds"],
-["Standing shoulder press","8 reps"]]}
+["Kettlebell deadlift","12 reps","Hinge at the hips and lift with a straight back."],
+["Goblet squat","10 reps","Hold the kettlebell close to your chest and squat."],
+["Single-arm row","10 each side","Pull the kettlebell towards your hip."],
+["Farmer carry","30 seconds","Walk tall while holding the kettlebell securely at your side."],
+["Standing shoulder press","8 reps","Press overhead only if the weight feels comfortable. Otherwise practise without weight."]]}
 ];
 
-let user=null, selected=null, logs=[];
+let user=null,selected=null,logs=[];
+let timerInterval=null,secondsLeft=1200;
+let trainingStartDate=null;
+
+function getDateString(d){
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function getTrainingWeek(){
+if(!trainingStartDate)return 1;
+const start=new Date(trainingStartDate+"T00:00:00");
+const now=new Date();
+const diff=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-start)/86400000);
+return Math.min(8,Math.max(1,Math.floor(diff/7)+1));
+}
+
+function updateProgress(){
+const week=getTrainingWeek();
+let title,description;
+if(week<=2){
+title="Weeks 1–2: Build foundations";
+description="2 rounds · Learn technique and build good movement habits.";
+}else if(week<=4){
+title="Weeks 3–4: Build strength";
+description="3 rounds · Increase your training volume while keeping good form.";
+}else if(week<=6){
+title="Weeks 5–6: Increase repetitions";
+description="3 rounds · Add repetitions where comfortable. Keep movements controlled.";
+}else{
+title="Weeks 7–8: Improve control";
+description="3 rounds · Use slower lowering movements and focus on technique.";
+}
+document.getElementById("phaseTitle").textContent=title;
+document.getElementById("phaseDescription").textContent=description;
+document.getElementById("weekLabel").textContent="Week "+week+" of 8";
+document.getElementById("progressBar").style.width=(week/8*100)+"%";
+}
+
 function previewApp(){
 user=null;
 logs=[];
+let start=localStorage.getItem("20min_start_date");
+if(!start){
+start=getDateString(new Date());
+localStorage.setItem("20min_start_date",start);
+}
+trainingStartDate=start;
+showApp();
+}
+
+function showApp(){
 document.getElementById("login").style.display="none";
 document.getElementById("app").style.display="block";
 document.getElementById("greeting").textContent="Let's get stronger.";
-document.getElementById("count").textContent="Preview mode";
+updateProgress();
 render();
 }
+
 async function signIn(){
 const email=document.getElementById("email").value.trim();
 if(!email){showMessage("Enter your email address.");return;}
 showMessage("Sending sign-in link...");
-const {error}=await db.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});
+const {error}=await db.auth.signInWithOtp({
+email,
+options:{emailRedirectTo:location.origin+location.pathname}
+});
 showMessage(error?error.message:"Check your email for your sign-in link.");
 }
 
-function showMessage(s){document.getElementById("message").textContent=s;}
+function showMessage(s){
+document.getElementById("message").textContent=s;
+}
 
 async function loadApp(u){
 user=u;
-document.getElementById("login").style.display="none";
-document.getElementById("app").style.display="block";
-document.getElementById("greeting").textContent="Let's get stronger.";
-await db.from("fitness_profiles").upsert({user_id:u.id},{onConflict:"user_id"});
+const {data,error}=await db.from("fitness_profiles")
+.upsert({user_id:u.id},{onConflict:"user_id"})
+.select("training_start_date").single();
+if(error){
+alert("Could not load your profile: "+error.message);
+return;
+}
+trainingStartDate=data.training_start_date;
+showApp();
 await loadLogs();
 }
 
@@ -152,63 +240,76 @@ return `<div class="card workout">
 
 function openWorkout(id){
 selected=plans.find(p=>p.id===id);
+const week=getTrainingWeek();
+const rounds=week<=2?2:3;
 document.getElementById("details").style.display="block";
 document.getElementById("workoutTitle").textContent=selected.name;
-document.getElementById("exercises").innerHTML=selected.items.map(x=>
-`<div class="exercise"><strong>${x[0]}</strong><span>${x[1]}</span></div>`
-).join("");
+document.getElementById("roundInfo").textContent=rounds+" rounds · Rest 60–90 seconds between rounds. Stop if your form deteriorates.";
+document.getElementById("exercises").innerHTML=selected.items.map(x=>{
+let reps=x[1];
+if(week>=5&&week<=6){
+reps=reps.replace(/(\d+)/,n=>String(Number(n)+2));
+}
+return `<div class="exercise"><strong>${x[0]}</strong><span>${reps}</span><p class="tip">${x[2]}</p></div>`;
+}).join("");
+resetTimer();
 document.getElementById("details").scrollIntoView({behavior:"smooth"});
 }
-function closeWorkout(){document.getElementById("details").style.display="none";}
-let timerInterval=null;
-let secondsLeft=1200;
+
+function closeWorkout(){
+document.getElementById("details").style.display="none";
+clearInterval(timerInterval);
+timerInterval=null;
+}
 
 function updateTimer(){
- const m=Math.floor(secondsLeft/60);
- const s=secondsLeft%60;
- document.getElementById("timer").textContent=
- String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+const m=Math.floor(secondsLeft/60);
+const s=secondsLeft%60;
+document.getElementById("timer").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
 }
 
 function startTimer(){
- if(timerInterval)return;
- timerInterval=setInterval(()=>{
-  secondsLeft--;
-  updateTimer();
-  if(secondsLeft<=0){
-   clearInterval(timerInterval);
-   timerInterval=null;
-   alert("20 minutes complete. Great work!");
-  }
- },1000);
+if(timerInterval)return;
+timerInterval=setInterval(()=>{
+secondsLeft--;
+updateTimer();
+if(secondsLeft<=0){
+clearInterval(timerInterval);
+timerInterval=null;
+alert("20 minutes complete. Great work!");
+}
+},1000);
 }
 
 function restTimer(){
- clearInterval(timerInterval);
- timerInterval=null;
- secondsLeft=60;
- updateTimer();
- startTimer();
+clearInterval(timerInterval);
+timerInterval=null;
+secondsLeft=60;
+updateTimer();
+startTimer();
 }
 
 function resetTimer(){
- clearInterval(timerInterval);
- timerInterval=null;
- secondsLeft=1200;
- updateTimer();
+clearInterval(timerInterval);
+timerInterval=null;
+secondsLeft=1200;
+updateTimer();
 }
+
 async function completeWorkout(){
 if(!user){
 alert("Preview mode: sign in later to save your workout history.");
 return;
 }
-if(!selected||!user)return;
-const today=new Date();
-const start=new Date(today.getFullYear(),0,1);
-const week=Math.min(8,Math.max(1,Math.ceil((today-start)/(7*86400000))));
+if(!selected)return;
+const week=getTrainingWeek();
+const rounds=week<=2?2:3;
 const {error}=await db.from("workout_logs").insert({
-user_id:user.id,workout_id:selected.id,workout_name:selected.name,
-training_week:week,rounds:2
+user_id:user.id,
+workout_id:selected.id,
+workout_name:selected.name,
+training_week:week,
+rounds:rounds
 });
 if(error){alert(error.message);return;}
 closeWorkout();
@@ -224,10 +325,10 @@ location.reload();
 db.auth.onAuthStateChange((event,session)=>{
 if(session?.user)loadApp(session.user);
 });
+
 db.auth.getSession().then(({data})=>{
 if(data.session?.user)loadApp(data.session.user);
 });
 </script>
 </body>
 </html>
-
