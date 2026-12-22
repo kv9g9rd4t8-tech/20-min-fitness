@@ -46,6 +46,7 @@ input{width:100%;padding:14px;border:1px solid #ddd;border-radius:10px;font-size
 <div class="eyebrow">YOUR ACCOUNT</div>
 <input id="email" type="email" placeholder="Email address">
 <button class="primary" onclick="signIn()">Send sign-in link</button>
+<button class="primary" style="background:#e9e9e5;color:#222" onclick="previewApp()">Preview workouts without signing in</button>
 <div id="message"></div>
 </div>
 </section>
@@ -103,7 +104,15 @@ const plans = [
 ];
 
 let user=null, selected=null, logs=[];
-
+function previewApp(){
+user=null;
+logs=[];
+document.getElementById("login").style.display="none";
+document.getElementById("app").style.display="block";
+document.getElementById("greeting").textContent="Let's get stronger.";
+document.getElementById("count").textContent="Preview mode";
+render();
+}
 async function signIn(){
 const email=document.getElementById("email").value.trim();
 if(!email){showMessage("Enter your email address.");return;}
@@ -189,6 +198,10 @@ function resetTimer(){
  updateTimer();
 }
 async function completeWorkout(){
+if(!user){
+alert("Preview mode: sign in later to save your workout history.");
+return;
+}
 if(!selected||!user)return;
 const today=new Date();
 const start=new Date(today.getFullYear(),0,1);
