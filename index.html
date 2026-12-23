@@ -366,11 +366,10 @@ function dateString(d){
 return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 function parseDate(s){return new Date(s+"T00:00:00")}
+
+/* Programme progression: four completed sessions = one training week. */
 function getWeek(){
-if(!trainingStartDate)return 1;
-const start=parseDate(trainingStartDate),now=new Date();
-const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-return Math.min(520,Math.max(1,Math.floor((today-start)/86400000/7)+1));
+return Math.floor(logs.length/4)+1;
 }
 function getBlock(){return Math.ceil(getWeek()/8)}
 function getBlockWeek(){return ((getWeek()-1)%8)+1}
@@ -401,9 +400,9 @@ function updateProgress(){
 const week=getWeek(),block=getBlock(),blockWeek=getBlockWeek(),info=getBlockInfo();
 document.getElementById("phaseTitle").textContent="Block "+block+": "+info.title;
 document.getElementById("phaseDescription").textContent=info.description;
-document.getElementById("weekLabel").textContent="Week "+week+" | Week "+blockWeek+" of block "+block;
+document.getElementById("weekLabel").textContent="Training week "+week+" | Week "+blockWeek+" of block "+block;
 document.getElementById("weekBar").style.width=(blockWeek/8*100)+"%";
-document.getElementById("blockLabel").textContent="Your programme continues beyond this block. No reset after week 8.";
+document.getElementById("blockLabel").textContent="Progress is based on completed workouts, not calendar time.";
 }
 
 function previewApp(){
@@ -461,6 +460,7 @@ const {data,error}=await db.from("workout_logs").select("*").eq("user_id",user.i
 if(error){alert(error.message);return;}
 logs=data||[];
 await loadPerformance();
+updateProgress();
 render();renderProgress();renderHome();
 }
 async function loadPerformance(){
@@ -477,11 +477,8 @@ const start=dateString(getMonday(new Date()));
 return logs.filter(l=>l.completed_on>=start);
 }
 
-/* ROLLING QUEUE:
-   The next session is determined by the total number of saved completions.
-   Completing or deleting a workout changes the queue position.
-   Training days are Monday, Tuesday, Thursday and Saturday.
-*/
+/* Rolling workout queue. Completed sessions determine the next session.
+   The next session is assigned to the next available training day. */
 function getQueueIndex(){
 return logs.length%plans.length;
 }
@@ -498,8 +495,7 @@ candidate.setDate(candidate.getDate()+1);
 return candidate;
 }
 function getNextWorkout(){
-const index=getQueueIndex();
-const workout=plans[index];
+const workout=plans[getQueueIndex()];
 const scheduledDate=getNextScheduledDate();
 return {
 ...workout,
@@ -508,8 +504,6 @@ scheduledDate:dateString(scheduledDate)
 };
 }
 function getQueueSchedule(untilDate){
-const today=new Date();
-today.setHours(0,0,0,0);
 const firstDate=getNextScheduledDate();
 let index=getQueueIndex();
 const result={};
@@ -633,6 +627,11 @@ el.innerHTML=html;
 function escapeXml(s){
 return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
 }
+function getWeekAt(d){
+const cutoff=dateString(d);
+const completed=logs.filter(l=>l.completed_on<=cutoff).length;
+return Math.floor(completed/4)+1;
+}
 function renderFitnessGraph(){
 const now=getMonday(new Date()),values=[];
 for(let i=7;i>=0;i--){
@@ -643,10 +642,6 @@ const rs=exerciseRecords.filter(r=>String(r.created_at||"").slice(0,10)<=endStri
 if(ls.length)values.push({label:"W"+getWeekAt(end),y:calculateFitnessScore(ls,rs,end).total});
 }
 svgLineChart("fitnessGraph",values,{min:0,max:100});
-}
-function getWeekAt(d){
-if(!trainingStartDate)return 1;
-return Math.max(1,Math.floor((d-parseDate(trainingStartDate))/86400000/7)+1);
 }
 function renderStrengthGraph(){
 const select=document.getElementById("strengthSelect");
@@ -717,19 +712,13 @@ strength.appendChild(row);
 }
 
 function renderHome(){
-const next=getNextWorkout(),today=dateString(new Date());
-const completedToday=logs.filter(l=>l.completed_on===today);
-const name=document.getElementById("homeWorkoutName");
-const description=document.getElementById("homeWorkoutDescription");
-const meta=document.getElementById("homeWorkoutMeta");
+const next=getNextWorkout();
+document.getElementById("homeWorkoutName").textContent=next.name;
+document.getElementById("homeWorkoutDescription").textContent="Your next session in the rolling programme.";
+document.getElementById("homeWorkoutMeta").textContent=next.day+" | 5 EXERCISES | 20 MINUTES";
 const button=document.getElementById("homeStartButton");
-
-name.textContent=next.name;
-description.textContent="Your next session in the rolling programme.";
-meta.textContent=next.day+" | 5 EXERCISES | 20 MINUTES";
 button.textContent="Start workout";
 button.onclick=()=>startWorkout(next.id);
-
 const weekly=getCurrentWeekLogs().length;
 document.getElementById("homeWeeklyCount").textContent=weekly+" of 4 workouts completed";
 document.getElementById("homeWeeklyBar").style.width=Math.min(100,weekly/4*100)+"%";
@@ -745,7 +734,6 @@ return `<div class="card" style="display:flex;justify-content:space-between;alig
 }).join("");
 }
 
-/* Calendar displays the same rolling queue as the home screen. */
 function changeCalendarMonth(amount){
 calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+amount,1);
 renderCalendar();
@@ -832,7 +820,6 @@ row.appendChild(actions);
 box.appendChild(row);
 });
 }
-
 async function deleteWorkout(id){
 if(!user){alert("You need to be signed in to delete saved workouts.");return;}
 if(!confirm("Delete this workout and its associated exercise records?"))return;
@@ -852,7 +839,7 @@ if(error){alert("Could not clear history: "+error.message);return;}
 await loadLogs();
 renderWorkoutHistory();
 renderCalendar();
-alert("All workout history has been cleared. Your queue has restarted.");
+alert("All workout history has been cleared. Your programme has restarted.");
 }
 
 function isWeightedExercise(name){
@@ -969,11 +956,9 @@ document.getElementById("ratingStatus").textContent="Workout saved, but exercise
 workoutSaving=false;return;
 }
 }
-document.getElementById("finishName").textContent=selected.name;
-document.getElementById("finishRounds").textContent=round;
-document.getElementById("finishExercises").textContent=completedSteps;
 showFinish("Workout and individual exercise ratings saved successfully.");
-await loadLogs();workoutSaving=false;
+await loadLogs();
+workoutSaving=false;
 }
 function showFinish(status){
 document.getElementById("finishName").textContent=selected.name;
@@ -1006,7 +991,6 @@ sessionLoading=false;
 },0);
 }
 });
-
 db.auth.getSession().then(({data})=>{
 if(data.session?.user&&!user&&!sessionLoading&&!recoveryMode){
 sessionLoading=true;
