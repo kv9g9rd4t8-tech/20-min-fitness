@@ -4,45 +4,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#F5EFE7">
+<meta name="theme-color" content="#F7F2EA">
 <title>20 MIN</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 :root{
---cream:#F5EFE7;--surface:#FFFCF8;--brown:#493329;
+--cream:#F7F2EA;--surface:#FFFCF7;--brown:#493329;
 --brown-light:#73594B;--blue:#D9EBF5;--blue-strong:#A9CCDF;
 --muted:#96877D;--border:#E8DED4;--soft:#EFE7DE
 }
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--cream);color:var(--brown);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:520px;margin:auto;padding:25px 18px 55px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
-.logo{font-size:27px;font-weight:850;letter-spacing:-1.8px;color:var(--brown)}
-.tag{font-size:9px;color:var(--brown-light);letter-spacing:1.5px;font-weight:750}
-h1{font-size:30px;letter-spacing:-1.3px;margin:0 0 8px;font-weight:800}
-h2{font-size:21px;letter-spacing:-.5px;margin:10px 0;font-weight:750}
+main{max-width:520px;margin:auto;padding:25px 19px calc(105px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:35px}
+.logo{font-size:29px;font-weight:900;letter-spacing:-2px;color:var(--brown)}
+.tag{font-size:9px;color:var(--brown-light);letter-spacing:1.7px;font-weight:800}
+h1{font-size:34px;letter-spacing:-1.8px;margin:0 0 8px;font-weight:850;line-height:1.08}
+h2{font-size:22px;letter-spacing:-.8px;margin:10px 0;font-weight:800}
 p{line-height:1.55}
 .sub,.muted{color:var(--muted)}
-.sub{margin:0 0 22px;font-size:14px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 4px 16px rgba(73,51,41,.035)}
-.eyebrow{font-size:10px;letter-spacing:1.35px;color:var(--brown-light);font-weight:800}
-button{border:0;border-radius:13px;padding:13px 17px;background:var(--brown);color:white;font-size:14px;font-weight:700;cursor:pointer;transition:transform .15s,opacity .15s}
-button:active{transform:scale(.98)}
+.sub{margin:0 0 23px;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:25px;padding:21px;margin:15px 0;box-shadow:0 5px 18px rgba(73,51,41,.045)}
+.eyebrow{font-size:10px;letter-spacing:1.6px;color:var(--brown-light);font-weight:850}
+button{border:0;border-radius:15px;padding:13px 17px;background:var(--brown);color:white;font-size:14px;font-weight:750;cursor:pointer;transition:transform .15s,opacity .15s}
+button:active{transform:scale(.97)}
 button:disabled{opacity:.4}
-.primary{width:100%;margin-top:12px;padding:16px}
+.primary{width:100%;margin-top:12px;padding:17px;border-radius:16px;font-size:15px}
 .secondary{background:var(--blue);color:var(--brown)}
-input,select{width:100%;padding:15px;border:1px solid var(--border);border-radius:13px;font-size:16px;margin:10px 0;background:var(--surface);color:var(--brown)}
+input,select{width:100%;padding:15px;border:1px solid var(--border);border-radius:14px;font-size:16px;margin:10px 0;background:var(--surface);color:var(--brown)}
 input:focus,select:focus{outline:2px solid var(--blue-strong);border-color:transparent}
 #app,#guided,#restScreen,#finish,#passwordReset,#ratingScreen{display:none}
 .progress{height:9px;background:var(--soft);border-radius:20px;overflow:hidden;margin:14px 0}
 .bar{height:100%;background:var(--blue-strong);width:0%;border-radius:20px;transition:width .3s ease}
 .tip{font-size:13px;color:var(--muted);line-height:1.65}
-.timer{font-size:66px;font-weight:850;letter-spacing:-3px;margin:24px 0;color:var(--brown)}
-.stat{font-size:29px;font-weight:850;letter-spacing:-1px}
+.timer{font-size:72px;font-weight:900;letter-spacing:-4px;margin:27px 0;color:var(--brown)}
+.stat{font-size:30px;font-weight:900;letter-spacing:-1.3px}
 .stat-label{font-size:12px;color:var(--muted);margin-top:3px}
 #message,#resetMessage{font-size:13px;color:var(--muted);margin-top:12px}
-.weight-label{font-size:11px;color:var(--brown-light);font-weight:750;margin-top:20px;display:block;letter-spacing:.7px}
+.weight-label{font-size:11px;color:var(--brown-light);font-weight:800;margin-top:20px;display:block;letter-spacing:.8px}
 .small{font-size:12px;color:var(--muted)}
 .history-row{padding:14px 0;border-top:1px solid var(--border)}
 .history-row strong{font-size:14px}
@@ -53,7 +53,7 @@ input:focus,select:focus{outline:2px solid var(--blue-strong);border-color:trans
 .clear-history-button{width:100%;margin-top:15px}
 .week-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--border);font-size:13px}
 .score-top{display:flex;align-items:center;gap:20px;margin:20px 0}
-.score-number{font-size:62px;font-weight:850;letter-spacing:-4px;line-height:1;color:var(--brown)}
+.score-number{font-size:65px;font-weight:900;letter-spacing:-4px;line-height:1;color:var(--brown)}
 .score-outof{font-size:11px;color:var(--muted);letter-spacing:1px}
 .score-description{font-size:13px;color:var(--brown-light);line-height:1.6}
 .score-line{margin:18px 0}
@@ -70,26 +70,57 @@ input:focus,select:focus{outline:2px solid var(--blue-strong);border-color:trans
 .chart-wrap svg{width:100%;height:auto;display:block}
 .chart-empty{font-size:13px;color:var(--muted);padding:20px 0}
 .chart-select{margin:8px 0 0}
-.nav{display:flex;gap:7px;overflow-x:auto;padding:4px 0 15px;margin-bottom:15px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:var(--cream)}
-.nav::-webkit-scrollbar{display:none}
-.nav button{white-space:nowrap;background:var(--soft);color:var(--brown-light);padding:11px 16px;border-radius:30px;font-size:12px;flex-shrink:0}
-.nav button.active{background:var(--brown);color:white}
+
+/* FIXED BOTTOM NAVIGATION */
+.nav{
+position:fixed;z-index:20;bottom:0;left:50%;
+transform:translateX(-50%);width:100%;max-width:520px;
+display:flex;justify-content:space-around;gap:2px;
+padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+background:rgba(255,252,247,.96);
+border-top:1px solid var(--border);
+backdrop-filter:blur(18px);margin:0;
+}
+.nav button{
+flex:1;white-space:nowrap;background:transparent;
+color:var(--muted);padding:9px 2px;border-radius:12px;
+font-size:10px;font-weight:750;
+}
+.nav button:before{display:block;font-size:19px;margin-bottom:4px;font-weight:400}
+.nav button[data-page="home"]:before{content:"⌂"}
+.nav button[data-page="calendar"]:before{content:"▦"}
+.nav button[data-page="statistics"]:before{content:"↗"}
+.nav button[data-page="strength"]:before{content:"◉"}
+.nav button[data-page="history"]:before{content:"≡"}
+.nav button.active{background:var(--blue);color:var(--brown)}
 .page{display:none}
 .page.active{display:block}
-.hero{background:var(--brown);color:white;border-radius:25px;padding:25px;margin:14px 0 17px;box-shadow:0 9px 24px rgba(73,51,41,.13)}
-.hero .eyebrow{color:#D9C8BA}
-.hero h2{font-size:28px;margin:14px 0 7px;line-height:1.15;color:white}
-.hero p{color:#E3D8D0;font-size:13px;margin:9px 0}
-.hero button{background:var(--blue);color:var(--brown);width:100%;margin-top:17px;padding:16px}
-.hero .hero-meta{font-size:11px;color:#D9C8BA;letter-spacing:.5px}
+
+/* HOME HERO */
+.hero{
+position:relative;overflow:hidden;background:var(--brown);color:white;
+border-radius:29px;padding:27px 24px 24px;margin:18px 0;
+box-shadow:0 12px 28px rgba(73,51,41,.16)
+}
+.hero:after{
+content:"20";position:absolute;right:-8px;top:12px;
+font-size:135px;font-weight:950;letter-spacing:-12px;
+color:rgba(255,255,255,.055);pointer-events:none
+}
+.hero .eyebrow{color:var(--blue-strong)}
+.hero h2{font-size:31px;letter-spacing:-1.5px;margin:22px 0 8px;line-height:1.08;color:white;max-width:260px;position:relative;z-index:1}
+.hero p{color:#E3D8D0;font-size:13px;margin:9px 0;max-width:260px;position:relative;z-index:1}
+.hero button{background:var(--blue);color:var(--brown);width:100%;margin-top:22px;padding:17px;border-radius:16px;position:relative;z-index:1}
+.hero .hero-meta{font-size:10px;color:#D9C8BA;letter-spacing:1px;font-weight:750}
 .home-stats{display:grid;grid-template-columns:1fr 1fr;gap:11px}
-.home-stat{background:var(--surface);border:1px solid var(--border);border-radius:19px;padding:17px}
-.home-stat .stat{font-size:28px;margin-top:7px}
+.home-stat{background:var(--surface);border:1px solid var(--border);border-radius:21px;padding:18px}
+.home-stat .stat{font-size:30px;margin-top:9px}
+.home-stat .stat-label{margin-top:4px}
 .calendar-head{display:flex;justify-content:space-between;align-items:center}
 .calendar-head h2{margin:0}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;margin-top:16px}
 .calendar-weekday{font-size:11px;color:var(--muted);padding:5px 0}
-.calendar-day{min-width:0;min-height:43px;border-radius:11px;background:var(--soft);padding:5px 1px;font-size:12px;position:relative;color:var(--brown)}
+.calendar-day{min-width:0;min-height:43px;border-radius:12px;background:var(--soft);padding:5px 1px;font-size:12px;position:relative;color:var(--brown)}
 .calendar-day.empty{background:transparent}
 .calendar-day.today{outline:2px solid var(--brown);outline-offset:-2px}
 .calendar-day.completed{background:var(--brown);color:white}
@@ -98,18 +129,40 @@ input:focus,select:focus{outline:2px solid var(--blue-strong);border-color:trans
 .calendar-day small{display:block;font-size:8px;margin-top:3px}
 .calendar-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:15px}
 .legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
-.calendar-detail-title{font-size:17px;font-weight:750;margin:10px 0 4px}
-.menu-heading{font-size:10px;letter-spacing:1.4px;color:var(--brown-light);font-weight:800;margin:25px 0 8px}
+.calendar-detail-title{font-size:17px;font-weight:800;margin:10px 0 4px}
+.menu-heading{font-size:10px;letter-spacing:1.5px;color:var(--brown-light);font-weight:850;margin:28px 0 8px}
 .logout{margin-top:25px}
 .dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
-.dashboard-stat{background:var(--blue);border-radius:16px;padding:15px}
-.dashboard-stat .stat{font-size:26px;color:var(--brown);margin-top:5px}
+.dashboard-stat{background:var(--blue);border-radius:18px;padding:16px}
+.dashboard-stat .stat{font-size:27px;color:var(--brown);margin-top:5px}
 .dashboard-stat .stat-label{color:var(--brown-light);margin-top:4px}
 .dashboard-row{padding:13px 0;border-top:1px solid var(--border)}
 .dashboard-row strong{font-size:13px}
 .dashboard-row p{font-size:12px;color:var(--muted);margin:5px 0 0}
 .dashboard-positive{color:#537B83}
 .dashboard-muted{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* WORKOUT CARDS */
+#workouts .card{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 17px;border-radius:20px}
+#workouts .card strong{font-size:15px;letter-spacing:-.3px}
+#workouts .card p{margin:6px 0 0}
+#workouts .card button{padding:11px 15px;font-size:12px}
+#workouts .card:first-child{border-color:var(--blue-strong);background:#F1F8FB}
+
+/* GUIDED WORKOUT */
+#guided>.eyebrow{margin-bottom:12px}
+#guided h1{font-size:31px}
+#guided .card{padding:24px 21px;border-radius:27px}
+#exerciseName{font-size:32px;letter-spacing:-1.5px;line-height:1.1;margin:17px 0 10px}
+#exerciseReps{font-size:22px;color:var(--brown-light)}
+#exerciseTip{min-height:48px}
+#exerciseWeight{font-size:19px;font-weight:750}
+#workoutBar{background:var(--blue-strong)}
+#restScreen .card{text-align:center;padding:35px 22px}
+#ratingScreen .card{padding:20px}
+#finish .card{padding:25px}
+#finish h1{font-size:38px}
+#finishRounds,#finishExercises{font-size:36px}
 @media(min-width:500px){main{padding-left:24px;padding-right:24px}}
 </style>
 </head>
@@ -727,7 +780,7 @@ function render(){
 const next=getNextWorkout();
 document.getElementById("workouts").innerHTML=plans.map(p=>{
 const isNext=p.id===next.id;
-return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div class="eyebrow">${p.day}${isNext?" | NEXT IN QUEUE":""}</div><strong>${p.name}</strong><p class="small">${isNext?"Next suggested workout":"In your programme queue"}</p></div><button onclick="startWorkout('${p.id}')">${isNext?"Start":"Choose"}</button></div>`;
+return `<div class="card"><div><div class="eyebrow">${p.day}${isNext?" | NEXT IN QUEUE":""}</div><strong>${p.name}</strong><p class="small">${isNext?"Next suggested workout":"In your programme queue"}</p></div><button onclick="startWorkout('${p.id}')">${isNext?"Start":"Choose"}</button></div>`;
 }).join("");
 }
 function changeCalendarMonth(amount){calendarDate=new Date(calendarDate.getFullYear(),calendarDate.getMonth()+amount,1);renderCalendar()}
